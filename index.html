@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Shop Prototype</title>
+    <style>
+        /* CSS SECTION */
+        :root {
+            --primary: #2563eb;
+            --dark: #0f172a;
+            --bg: #f8fafc;
+            --white: #ffffff;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            margin: 0;
+            background-color: var(--bg);
+            color: var(--dark);
+        }
+
+        /* Navbar */
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 5%;
+            background: var(--white);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .logo { font-size: 1.5rem; font-weight: 800; color: var(--primary); }
+
+        #cart-btn {
+            background: var(--dark);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        /* Hero Section */
+        .hero {
+            text-align: center;
+            padding: 60px 20px;
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            color: white;
+        }
+
+        /* Product Grid */
+        .container { max-width: 1200px; margin: 40px auto; padding: 0 20px; }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+        }
+
+        .card {
+            background: var(--white);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover { transform: translateY(-5px); }
+
+        .card img { width: 100%; height: 200px; object-fit: cover; }
+
+        .card-info { padding: 20px; }
+
+        .price { font-weight: 700; color: var(--primary); font-size: 1.2rem; }
+
+        .add-btn {
+            width: 100%;
+            margin-top: 15px;
+            padding: 12px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        /* Cart Sidebar */
+        .sidebar {
+            position: fixed;
+            right: -400px;
+            top: 0;
+            width: 350px;
+            height: 100%;
+            background: white;
+            box-shadow: -10px 0 30px rgba(0,0,0,0.1);
+            transition: 0.4s ease;
+            z-index: 2000;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar.open { right: 0; }
+
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .close-btn { cursor: pointer; float: right; font-size: 1.5rem; }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="logo">GADGET<span>HU</span></div>
+        <button id="cart-btn" onclick="toggleCart()">Cart (<span id="count">0</span>)</button>
+    </nav>
+
+    <header class="hero">
+        <h1>Tech Essentials</h1>
+        <p>Premium gear for your daily workflow.</p>
+    </header>
+
+    <div class="container">
+        <div class="grid" id="product-display"></div>
+    </div>
+
+    <!-- Sidebar Cart -->
+    <div id="sidebar" class="sidebar">
+        <span class="close-btn" onclick="toggleCart()">&times;</span>
+        <h2>Your Cart</h2>
+        <div id="cart-list" style="flex-grow: 1;"></div>
+        <hr>
+        <h3>Total: ₱<span id="total-price">0</span></h3>
+        <button class="add-btn" style="background: #10b981;">Checkout Now</button>
+    </div>
+
+    <script>
+        /* JAVASCRIPT SECTION */
+        const products = [
+            { id: 1, name: "Mechanical Keyboard", price: 2500, img: "https://images.unsplash.com/photo-1511467687858-23d96c32e4ae?w=400" },
+            { id: 2, name: "Wireless Mouse", price: 1200, img: "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=400" },
+            { id: 3, name: "Noise Cancelling Headphones", price: 4500, img: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400" },
+            { id: 4, name: "Desk Mat (Extra Large)", price: 800, img: "https://images.unsplash.com/photo-1616410224348-51173d27f13f?w=400" }
+        ];
+
+        let cart = [];
+
+        // Load Products
+        function loadProducts() {
+            const display = document.getElementById('product-display');
+            display.innerHTML = products.map(p => `
+                <div class="card">
+                    <img src="${p.img}" alt="${p.name}">
+                    <div class="card-info">
+                        <h3>${p.name}</h3>
+                        <p class="price">₱${p.price.toLocaleString()}</p>
+                        <button class="add-btn" onclick="addToCart(${p.id})">Add to Cart</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Cart Functions
+        function addToCart(id) {
+            const item = products.find(p => p.id === id);
+            cart.push(item);
+            updateUI();
+        }
+
+        function updateUI() {
+            document.getElementById('count').innerText = cart.length;
+            const list = document.getElementById('cart-list');
+            const total = cart.reduce((acc, curr) => acc + curr.price, 0);
+
+            list.innerHTML = cart.map(item => `
+                <div class="cart-item">
+                    <span>${item.name}</span>
+                    <span>₱${item.price}</span>
+                </div>
+            `).join('');
+
+            document.getElementById('total-price').innerText = total.toLocaleString();
+        }
+
+        function toggleCart() {
+            document.getElementById('sidebar').classList.toggle('open');
+        }
+
+        // Initialize
+        loadProducts();
+    </script>
+</body>
+</html>
